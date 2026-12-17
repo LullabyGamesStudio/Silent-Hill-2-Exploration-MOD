@@ -27,7 +27,7 @@ static void populate() {
     first=0; rows.clear();
     if (tab==Tab::Explore) {
         rows={{-1,noclip?tr(L"Désactiver le noclip", L"Disable noclip"):tr(L"Activer le noclip", L"Enable noclip")},
-              {-5,freeCamera.active?tr(L"Désactiver la caméra libre",L"Disable free camera"):tr(L"Activer la caméra libre",L"Enable free camera")},
+              {-5,freeCamera.active?tr(L"Désactiver la caméra libre (F4)",L"Disable free camera (F4)"):tr(L"Activer la caméra libre (F4)",L"Enable free camera (F4)")},
               {-2,tr(L"Marquer ma position", L"Mark my position")},{-3,tr(L"Revenir au repère", L"Return to marker")}};
     } else if (tab==Tab::Places) {
         for (size_t i=0;i<std::size(places);++i) {
@@ -110,12 +110,13 @@ static void paintPanel(HDC dc) {
         int x=22+i*148; label(dc,x,54,143,32,tr(tabs[i].fr, tabs[i].en),17,i==int(tab)?accent:muted,FW_SEMIBOLD,DT_CENTER);
         box(dc,x,87,143,i==int(tab)?3:1,i==int(tab)?accent:inner);
     }
+    box(dc,22,412,680,1,inner);
+    label(dc,634,414,68,31,EXPLORATION_VERSION,14,muted,FW_NORMAL,DT_RIGHT);
     if (tab==Tab::Credits) {
         panel->logo.draw(dc);
         label(dc,22,282,680,38,tr(L"Développé par Lullaby Games Studio", L"Developed by Lullaby Games Studio"),24,fg,FW_SEMIBOLD,DT_CENTER);
         label(dc,22,323,680,29,tr(L"grâce à ChatGPT Astra", L"with the help of ChatGPT Astra"),19,accent,FW_NORMAL,DT_CENTER);
-        box(dc,22,412,680,1,inner);
-        label(dc,23,414,680,31,tr(L"Tab · onglet     Ctrl+Maj+M / Échap · fermer", L"Tab · next tab     Ctrl+Shift+M / Esc · close"),14,muted);
+        label(dc,23,414,600,31,tr(L"Tab · onglet     F8 / Échap · fermer", L"Tab · next tab     F8 / Esc · close"),14,muted);
         drawPointer(dc); return;
     }
     if (tab==Tab::Explore) {
@@ -156,7 +157,7 @@ static void paintPanel(HDC dc) {
     if (tab==Tab::Explore && !rows.empty() && rows[selected].id==-5 && playable()) {
         status=tr(L"8/2 · avancer/reculer    4/6 · pas latéral    7/9 · pivoter    1/3 · incliner",
                   L"8/2 · forward/back    4/6 · strafe    7/9 · turn    1/3 · tilt");
-        label(dc,25,305,672,26,tr(L"Ctrl+Maj+C · caméra libre     Page ↑ / ↓ · hauteur     Maj · accélérer",L"Ctrl+Shift+C · free camera     Page Up / Down · height     Shift · speed up"),15,muted);
+        label(dc,25,305,672,26,tr(L"F4 · caméra libre     Page ↑ / ↓ · hauteur     Maj · accélérer",L"F4 · free camera     Page Up / Down · height     Shift · speed up"),15,muted);
     }
     label(dc,25,331,672,28,status,15,muted);
     if (tab==Tab::Places) {
@@ -170,9 +171,8 @@ static void paintPanel(HDC dc) {
         std::wstring action=tab==Tab::Places?tr(L"Aller à ce lieu", L"Travel to this location"):rows[selected].name;
         label(dc,434,365,264,36,action,16,enabled?on:dim,FW_SEMIBOLD,DT_CENTER);
     }
-    box(dc,22,412,680,1,inner);
-    label(dc,23,414,680,31,tab==Tab::Items?tr(L"Tab · onglet     Entrée / Espace · cocher     Ctrl+Maj+M / Échap · fermer", L"Tab · next tab     Enter / Space · toggle     Ctrl+Shift+M / Esc · close"):
-          tr(L"Tab · onglet     ↑ ↓ · choisir     Entrée · valider     Ctrl+Maj+M / Échap · fermer", L"Tab · next tab     ↑ ↓ · select     Enter · confirm     Ctrl+Shift+M / Esc · close"),14,muted);
+    label(dc,23,414,600,31,tab==Tab::Items?tr(L"Tab · onglet     Entrée / Espace · cocher     F8 / Échap · fermer", L"Tab · next tab     Enter / Space · toggle     F8 / Esc · close"):
+          tr(L"Tab · onglet     ↑ ↓ · choisir     Entrée · valider     F8 / Échap · fermer", L"Tab · next tab     ↑ ↓ · select     Enter · confirm     F8 / Esc · close"),14,muted);
     drawPointer(dc);
 }
 static void clickPanel(POINT p,bool twice) {

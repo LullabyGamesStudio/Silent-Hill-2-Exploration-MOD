@@ -12,6 +12,7 @@
 #include <vector>
 
 // Built exclusively for the identified 32-bit SH2 1.0 image.
+#define EXPLORATION_VERSION L"v2.2.2"
 struct Position { float x,y,z,yaw; };
 struct Place { int stage; const wchar_t* group; const wchar_t* name; const wchar_t* englishName; Position pos; };
 #include "places.h"
@@ -203,12 +204,12 @@ static bool match(const wchar_t* hay,const wchar_t* needle) {
 // Some display modes deliver window messages, others need keyboard polling.
 // Share the latch so one press is handled once across both paths.
 struct Shortcut {
-    int letter;
+    UINT vk;
     bool held;
 };
-static Shortcut menuShortcut{'M',false}, cameraShortcut{'C',false};
+static Shortcut menuShortcut{VK_F8,false}, cameraShortcut{VK_F4,false};
 static void runShortcut(const Shortcut& shortcut) {
-    if (shortcut.letter==menuShortcut.letter) {
+    if (shortcut.vk==menuShortcut.vk) {
         if (inMenu) exitMenu=true; else openMenu();
     } else if (inMenu) {
         if (freeCamera.active || canStartFreeCamera()) {pending=-5; exitMenu=true;}
@@ -216,22 +217,21 @@ static void runShortcut(const Shortcut& shortcut) {
         toggleFreeCamera();
     }
 }
-static bool pollShortcut(Shortcut& shortcut,bool modifiers) {
-    const bool down=modifiers && key(shortcut.letter);
+static bool pollShortcut(Shortcut& shortcut) {
+    const bool down=key(shortcut.vk);
     const bool pressed=down && !shortcut.held;
     shortcut.held=down;
     return pressed;
 }
 static bool shortcutMessage(UINT m,WPARAM wp,LPARAM lp) {
-    if ((m!=WM_KEYDOWN && m!=WM_KEYUP) || (wp!='M' && wp!='C')) return false;
-    auto& shortcut=wp=='M'?menuShortcut:cameraShortcut;
+    if ((m!=WM_KEYDOWN && m!=WM_KEYUP) || (wp!=menuShortcut.vk && wp!=cameraShortcut.vk)) return false;
+    auto& shortcut=wp==menuShortcut.vk?menuShortcut:cameraShortcut;
     if (m==WM_KEYUP) {
         const bool consumed=shortcut.held;
         shortcut.held=false;
         return consumed;
     }
-    if (!(GetKeyState(VK_CONTROL)&0x8000) || !(GetKeyState(VK_SHIFT)&0x8000) ||
-        (GetKeyState(VK_MENU)&0x8000)) return false;
+    if ((GetKeyState(VK_CONTROL)|GetKeyState(VK_SHIFT)|GetKeyState(VK_MENU))&0x8000) return false;
     if (!(lp&(1L<<30)) && !shortcut.held) {
         shortcut.held=true;
         runShortcut(shortcut);
@@ -247,19 +247,19 @@ static void tick() {
     ULONGLONG now=GetTickCount64();
     float dt=std::min((now-lastTick)*0.001f,0.06f); lastTick=now;
     bool active=GetForegroundWindow()==game;
-    const bool modifiers=key(VK_CONTROL) && key(VK_SHIFT) && !key(VK_MENU);
-    bool show=pollShortcut(menuShortcut,modifiers), camera=pollShortcut(cameraShortcut,modifiers);
+    const bool show=pollShortcut(menuShortcut), camera=pollShortcut(cameraShortcut);
+    const bool unmodified=!key(VK_MENU) && !key(VK_CONTROL) && !key(VK_SHIFT);
     bool toggled=key(VK_F7), toggle=toggled&&!f7;
     f7=toggled;
     if ((noclip || freeCamera.active) && (!playable() || stage()!=flyingStage)) releaseFlight();
     if (freeCamera.active && memcmp(lastEye,&field<float>(0x1F8122C),3*sizeof(float)))
         releaseFlight();
     if (!active) return;
-    if (show) {
+    if (show && unmodified) {
         runShortcut(menuShortcut);
         return;
     }
-    if (camera) runShortcut(cameraShortcut);
+    if (camera && unmodified) runShortcut(cameraShortcut);
     else if (toggle) toggleFlight();
     if (noclip) fly(dt);
     else if (freeCamera.active) freeCameraInput(dt);
@@ -269,7 +269,7 @@ static LRESULT CALLBACK gameProc(HWND w,UINT m,WPARAM wp,LPARAM lp) {
     if (inMenu && menuInput(m,wp,lp)) return 0;
     if (m==startMessage) {
         timer=SetTimer(w,0x534832,15,nullptr);
-        logLine(timer?L"Menu prêt. Ctrl+Maj+M : menu. Ctrl+Maj+C : caméra libre. F7 : noclip.":L"Échec du minuteur du menu.");
+        logLine(timer?L"Exploration " EXPLORATION_VERSION L" prêt. F8 : menu. F4 : caméra libre. F7 : noclip.":L"Échec du minuteur du menu.");
         return 0;
     }
     if (m==WM_TIMER && timer && wp==timer) { tick(); return 0; }

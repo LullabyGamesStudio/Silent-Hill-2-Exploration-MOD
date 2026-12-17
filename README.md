@@ -1,12 +1,14 @@
 # Silent Hill 2 Exploration
 
-Silent Hill 2 Exploration v2.2.1 lets you explore Silent Hill 2: Enhanced Edition on PC with a free camera, noclip, 384 destinations and one-click access to all items. Press **Ctrl+Shift+C** to toggle the camera or **Ctrl+Shift+M** to open the bilingual menu. The Windows installer lets you choose your game folder.
+Silent Hill 2 Exploration v2.2.2 lets you explore Silent Hill 2: Enhanced Edition on PC with a free camera, noclip, 384 destinations and one-click access to all items. Press **F4** to toggle the camera or **F8** to open the bilingual menu. The Windows installer lets you choose your game folder.
 
 ## Installation
 
 1. Close the game and run **SH2-Exploration-Setup.exe** from the [latest release](https://github.com/LullabyGamesStudio/Silent-Hill-2-Exploration-MOD/releases/latest).
 2. Click **Browse…** or **Parcourir…** and choose the folder containing `sh2pc.exe` and the Enhanced Edition `d3d8.ini`.
-3. Click **Install mod**. Once installation finishes, launch the game, load a save and press **Ctrl+Shift+M**.
+3. Click **Install mod**. Once installation finishes, launch the game, load a save and press **F8**.
+
+The bottom-right corner of every menu tab shows the version loaded by the game.
 
 The installer includes the mod and checks for the supported 32-bit PC 1.0 executable. The release also includes a ZIP for manual installation.
 
@@ -14,8 +16,8 @@ The installer includes the mod and checks for the supported 32-bit PC 1.0 execut
 
 | Control | Action |
 | --- | --- |
-| Ctrl+Shift+M | Open or close the menu during gameplay |
-| Ctrl+Shift+C | Toggle the free camera directly |
+| F8 | Open or close the menu during gameplay |
+| F4 | Toggle the free camera directly |
 | F6, or the language button at the top | Switch between French and English in any tab. The menu starts in French and remembers your choice. |
 | Tab / Shift + Tab | Move to the next or previous tab |
 | F7 | Toggle noclip with the follow camera |
@@ -23,7 +25,7 @@ The installer includes the mod and checks for the supported 32-bit PC 1.0 execut
 
 ### Free camera
 
-Press **Ctrl+Shift+C** to detach the view. Press it again to return to the game camera. The same option is available under **Exploration** in the menu. Use the number row or the numeric keypad with Num Lock on.
+Press **F4** to detach the view. Press it again to return to the game camera. The same option is available under **Exploration** in the menu. Use the number row or the numeric keypad with Num Lock on.
 
 | Keys | Camera movement |
 | --- | --- |
