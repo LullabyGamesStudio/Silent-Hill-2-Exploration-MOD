@@ -1,0 +1,237 @@
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <bcrypt.h>
+#include <cmath>
+#include <cstdio>
+#include <cwchar>
+#include <iterator>
+#include <algorithm>
+#include <cstdint>
+#include <d3d8.h>
+#include <string>
+#include <vector>
+
+// Built exclusively for the identified 32-bit SH2 1.0 image.
+struct Position { float x,y,z,yaw; };
+struct Place { int stage; const wchar_t* group; const wchar_t* name; const wchar_t* englishName; Position pos; };
+#include "places.h"
+struct Bookmark { int stage, chapter; Position pos; };
+static HINSTANCE module;
+static HWND game;
+static WNDPROC previous;
+static UINT startMessage;
+static UINT_PTR timer;
+static bool noclip, inMenu, f7, f8, marked;
+static Bookmark marker;
+static Position flying;
+static int flyingStage;
+static ULONGLONG lastTick;
+static std::uintptr_t base;
+static wchar_t logPath[MAX_PATH]{};
+static void logLine(const wchar_t* line) {
+    FILE* out=nullptr;
+    if (*logPath && !_wfopen_s(&out,logPath,L"a, ccs=UTF-8")) {
+        fwprintf(out,L"%ls\n",line); fclose(out);
+    }
+}
+
+template<class T> static T& field(std::uintptr_t imageVA) {
+    return *reinterpret_cast<T*>(base + (imageVA-0x400000));
+}
+static bool supported(const wchar_t* path) {
+    const wchar_t* name = wcsrchr(path,L'\\');
+    if (!name || _wcsicmp(name+1,L"sh2pc.exe")) return false;
+    FILE* f=nullptr;
+    if (_wfopen_s(&f,path,L"rb")) return false;
+    BCRYPT_ALG_HANDLE alg=nullptr;
+    BCRYPT_HASH_HANDLE hash=nullptr;
+    bool ok=BCryptOpenAlgorithmProvider(&alg,BCRYPT_SHA256_ALGORITHM,nullptr,0)==0 &&
+            BCryptCreateHash(alg,&hash,nullptr,0,nullptr,0,0)==0;
+    unsigned char buf[16384], digest[32];
+    while (ok) {
+        size_t n=fread(buf,1,sizeof buf,f);
+        if (!n) break;
+        ok=BCryptHashData(hash,buf,static_cast<ULONG>(n),0)==0;
+    }
+    constexpr unsigned char expected[]={0xf3,0x1a,0x22,0x17,0x79,0xfa,0xdc,0xa4,0xda,0xe8,0xfe,0x75,0x85,0x46,0xec,0xde,0x8b,0x88,0xa8,0x8f,0xa6,0xe8,0x0f,0xad,0x7d,0xee,0x11,0x5d,0x2e,0xf6,0x20,0xe8};
+    ok=ok && !ferror(f) && BCryptFinishHash(hash,digest,sizeof digest,0)==0 &&
+       memcmp(digest,expected,sizeof digest)==0;
+    if (hash) BCryptDestroyHash(hash);
+    if (alg) BCryptCloseAlgorithmProvider(alg,0);
+    fclose(f);
+    return ok;
+}
+
+static int stage() { return field<unsigned char>(0x1DBBF80); }
+static int chapter() { return field<unsigned char>(0x1DBC00C); }
+static unsigned char* player() { return field<unsigned char*>(0x1FB7C80); }
+static bool playable() {
+    return field<int>(0x932174)==13 && field<int>(0x932178)==4 &&
+           field<int>(0x1F7D490)==0 && !(field<unsigned>(0x932194)&0x40) &&
+           field<int>(0x94CC58)==-1 && field<int>(0x1FB7DAC)>0 &&
+           stage()>=2 && stage()<=58 && player()!=nullptr;
+}
+static Position position() {
+    auto* p=player();
+    Position v{};
+    memcpy(&v,p+0x1c,3*sizeof(float));
+    memcpy(&v.yaw,p+0x30,sizeof(float));
+    return v;
+}
+template<class Fn> static Fn gameFunction(std::uintptr_t va) {
+    return reinterpret_cast<Fn>(base+va-0x400000);
+}
+static bool following;
+static float cameraYaw, lastEye[4];
+static void releaseFlight() {
+    if (following && stage()==flyingStage &&
+        !memcmp(lastEye,&field<float>(0x1F8122C),3*sizeof(float))) {
+        if (playable() && field<void*>(0x1F8B7B8))
+            gameFunction<void(__cdecl*)(int)>(0x51D520)(1);
+        else
+            field<unsigned>(0x1F811E8)&=~3u;
+    }
+    following=false;
+    noclip=false;
+}
+static void followPlayer(float dt) {
+    if (!following && (field<unsigned>(0x1F811E8)&3u)) return;
+    float turn=std::remainder(flying.yaw-cameraYaw,6.283185307f);
+    cameraYaw+=turn*(1.f-std::exp(-8.f*dt));
+    lastEye[0]=flying.x-std::sin(cameraYaw)*1550.f;
+    lastEye[1]=flying.y-940.f;
+    lastEye[2]=flying.z-std::cos(cameraYaw)*1550.f;
+    lastEye[3]=1.f;
+    float watch[4]={flying.x,flying.y-520.f,flying.z,1.f};
+    using Aim=void(__cdecl*)(const float*,const void*,const float*,const void*,float,int);
+    gameFunction<Aim>(0x51D280)(lastEye,nullptr,watch,nullptr,0.f,1);
+    following=true;
+}
+static void toggleFlight() {
+    if (noclip||!playable()) { releaseFlight(); return; }
+    noclip=true; flying=position(); flyingStage=stage(); cameraYaw=flying.yaw;
+    followPlayer(0);
+}
+static bool key(int vk) { return (GetAsyncKeyState(vk)&0x8000)!=0; }
+static void advanceFlight(float dt,float dx,float dy,float dz,bool fast) {
+    float length=sqrtf(dx*dx+dy*dy+dz*dz);
+    if (length>0) {
+        float distance=dt*(fast?10000.f:2800.f)/length;
+        flying.x+=dx*distance; flying.y+=dy*distance; flying.z+=dz*distance;
+        if (dx||dz) flying.yaw=atan2f(dx,dz);
+    }
+    // The engine compares the current and previous transform for swept collisions.
+    // Place both at the virtual position, independent of the last collision response.
+    auto* p=player();
+    memcpy(p+0x1c,&flying,12); memcpy(p+0xcc,&flying,12);
+    memcpy(p+0x30,&flying.yaw,4); memcpy(p+0xe0,&flying.yaw,4);
+    memcpy(p+0xc8,&flying.y,4);
+    *reinterpret_cast<float*>(p+0xb0)=0;
+    field<float>(0x1FB7C98)=flying.y;
+    followPlayer(dt);
+}
+static void fly(float dt) {
+    advanceFlight(dt,float(key(VK_RIGHT))-float(key(VK_LEFT)),
+                  float(key(VK_NEXT))-float(key(VK_PRIOR)),
+                  float(key(VK_UP))-float(key(VK_DOWN)),key(VK_SHIFT));
+}
+static void travel(int target,const Position& dest) {
+    if (!playable() || target<2 || target>58 || ((target>=53)!=(chapter()==1))) return;
+    releaseFlight();
+    const bool newStage=stage()!=target;
+    // Submit a normal room connection. The stage loader creates the destination's
+    // objects, camera and geometry. No story event or scripted door is executed.
+    field<Position>(0x1DB9610)=dest;
+    field<unsigned char>(0x1DBBF80)=static_cast<unsigned char>(target);
+    auto& flags=field<unsigned>(0x932194);
+    flags=(flags & ~4u) | 2u | (newStage?8u:0u);
+    field<unsigned>(0x93217c)=newStage?0:4;
+    for (unsigned va=0x932180;va<=0x93218c;va+=4) field<unsigned>(va)=0;
+    field<unsigned>(0x932178)=1; // publish last, on the game window thread
+    logLine(L"Transition demandée.");
+}
+
+static bool match(const wchar_t* hay,const wchar_t* needle) {
+    return !*needle || FindNLSStringEx(LOCALE_NAME_USER_DEFAULT,
+        FIND_FROMSTART|NORM_IGNORECASE|NORM_IGNORENONSPACE,hay,-1,needle,-1,nullptr,nullptr,nullptr,0)>=0;
+}
+#include "navigation.h"
+static void tick() {
+    if (inMenu) return;
+#ifdef EXPLORATION_INTEGRATION_TEST
+    extern void integrationTick();
+    integrationTick();
+#endif
+    ULONGLONG now=GetTickCount64();
+    float dt=std::min((now-lastTick)*0.001f,0.06f); lastTick=now;
+    bool active=GetForegroundWindow()==game;
+    bool opened=key(VK_F8),toggled=key(VK_F7);
+    bool show=active&&opened&&!f8, toggle=active&&toggled&&!f7;
+    f8=opened; f7=toggled;
+    if (noclip && (!playable() || stage()!=flyingStage)) releaseFlight();
+    if (show) {
+        openMenu();
+        return;
+    }
+    if (!active) return;
+    if (toggle) toggleFlight();
+    if (noclip) fly(dt);
+}
+static LRESULT CALLBACK gameProc(HWND w,UINT m,WPARAM wp,LPARAM lp) {
+    if (inMenu && menuInput(m,wp,lp)) return 0;
+    if (!inMenu && m==WM_KEYDOWN && wp==VK_F8 && timer) {
+        if (!(lp&(1L<<30)) && !f8) {f8=true;openMenu();}
+        return 0;
+    }
+    if (m==startMessage) {
+        timer=SetTimer(w,0x534832,15,nullptr);
+        logLine(timer?L"Menu prêt. F8 ouvre le menu. F7 bascule le noclip.":L"Échec du minuteur du menu.");
+        return 0;
+    }
+    if (m==WM_TIMER && timer && wp==timer) { tick(); return 0; }
+    if (m==WM_NCDESTROY && timer) { KillTimer(w,timer); timer=0; }
+    return CallWindowProcA(previous,w,m,wp,lp);
+}
+static BOOL CALLBACK findGame(HWND w,LPARAM l) {
+    DWORD pid=0; GetWindowThreadProcessId(w,&pid);
+    if (pid!=GetCurrentProcessId() || GetWindow(w,GW_OWNER) || !IsWindowVisible(w)) return TRUE;
+    wchar_t title[180]{}; GetWindowTextW(w,title,180);
+    if (!match(title,L"Silent Hill 2") && wcscmp(title,L"SH2PC Title")) return TRUE;
+    *reinterpret_cast<HWND*>(l)=w; return FALSE;
+}
+static DWORD WINAPI initialize(void*) {
+    wchar_t path[MAX_PATH]{};
+    if (!GetModuleFileNameW(nullptr,path,MAX_PATH)) return 0;
+    if (GetModuleFileNameW(module,logPath,MAX_PATH)) {
+        wchar_t* ext=wcsrchr(logPath,L'.');
+        if (ext && wcslen(ext)==4) wcscpy_s(ext,5,L".log"); else *logPath=0;
+    }
+    if (!supported(path)) { logLine(L"Version de sh2pc.exe non prise en charge."); return 0; }
+    english = savedEnglish();
+    logLine(L"Exécutable 1.0 reconnu.");
+    base=reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr));
+    startMessage=RegisterWindowMessageW(L"SH2.Exploration.Initialise.1");
+    if (!startMessage) return 0;
+    for (int i=0;i<600&&!game;++i) {
+        HWND found=nullptr; EnumWindows(findGame,reinterpret_cast<LPARAM>(&found));
+        if (found) game=found; else Sleep(200);
+    }
+    if (!game) return 0;
+    HMODULE pinned;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN|GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+                            reinterpret_cast<LPCWSTR>(&initialize),&pinned)) return 0;
+    previous=reinterpret_cast<WNDPROC>(GetWindowLongPtrA(game,GWLP_WNDPROC));
+    auto old=SetWindowLongPtrA(game,GWLP_WNDPROC,reinterpret_cast<LONG_PTR>(gameProc));
+    if (!old) return 0;
+    previous=reinterpret_cast<WNDPROC>(old);
+    PostMessageW(game,startMessage,0,0);
+    return 0;
+}
+BOOL WINAPI DllMain(HINSTANCE dll,DWORD reason,void*) {
+    if (reason==DLL_PROCESS_ATTACH) {
+        module=dll; DisableThreadLibraryCalls(dll);
+        HANDLE worker=CreateThread(nullptr,0,initialize,nullptr,0,nullptr);
+        if (worker) CloseHandle(worker);
+    }
+    return TRUE;
+}

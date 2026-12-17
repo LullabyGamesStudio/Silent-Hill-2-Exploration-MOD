@@ -1,0 +1,65 @@
+﻿Silent Hill 2 · Exploration v2.1
+Développé par Lullaby Games Studio grâce à ChatGPT Astra
+
+Utilisation en jeu
+
+Charge une partie, attends de contrôler le personnage et appuie sur F8.
+Le jeu se met en pause et le panneau apparaît sur l’image du jeu. Clique
+sur un onglet ou utilise Tab. F8 referme le panneau.
+
+Le menu s’ouvre en français par défaut. Dans n’importe quel onglet,
+appuie sur F6 ou clique sur « F6 · English » en haut de l’écran.
+En anglais, « F6 · Français » te ramène au français. Le mod mémorise
+ton choix pour la prochaine partie. La recherche de lieux accepte
+les noms dans les deux langues, ainsi que les codes de carte.
+
+Inventaire
+
+Coche « Tout recevoir d’un coup » avec la souris, Entrée ou Espace.
+Une seule activation donne les 85 types d’objets d’inventaire des deux
+scénarios. Cela comprend les armes, leurs munitions, les soins, les clés,
+les objets d’énigme et les objets de fin. Le compteur affiche 85 / 85.
+Les consommables sont donnés par lots normaux du jeu. Décocher la case
+conserve tout ce que tu as reçu. Tu peux la recocher pour un nouveau lot.
+Le jeu garde la main sur les événements du scénario et les combinaisons
+d’objets. Utilise un emplacement de sauvegarde séparé pour explorer.
+
+Exploration
+
+F7 active ou désactive le noclip. La caméra suit le personnage en vol.
+Les flèches déplacent James ou Maria sur les axes de la carte. Page ↑
+fait monter, Page ↓ fait descendre, et Maj accélère le déplacement.
+Reviens près du sol et appuie sur F7 pour retrouver la caméra du jeu.
+L’onglet Exploration permet aussi de mémoriser une position et d’y revenir
+au cours de la même session.
+
+Lieux
+
+Le catalogue comporte 384 arrivées, réparties entre les deux scénarios.
+Tape un nom ou un code de carte pour filtrer les résultats. Les flèches
+gauche et droite changent de zone. Sélectionne une ligne avec ↑ ou ↓ et
+appuie sur Entrée, ou clique sur « Aller à ce lieu ». Essaie « 312 »
+dans le scénario de James. Le voyage désactive le noclip.
+
+Crédits
+
+Le quatrième onglet affiche le logo fourni par Lullaby Games Studio
+et la mention « Développé par Lullaby Games Studio grâce à ChatGPT Astra ».
+
+Installation ou mise à jour
+
+Ferme le jeu, extrais toute l’archive et double-clique sur Installer.cmd.
+Le dossier prévu est D:\Games\Silent.Hill.2.Director.Cut. L’installateur
+reconnaît la version PC 1.0 utilisée avec Enhanced Edition et conserve
+ton choix de mode d’affichage. La mise à jour de la première version
+conserve l’ancien fichier sous Exploration.asi.avant-v2. Une mise à jour
+depuis la v2 conserve cette version sous Exploration.asi.avant-v2.1.
+
+Pour une installation manuelle, place Exploration.asi à côté de sh2pc.exe
+et active LoadPlugins dans d3d8.ini. Si LoadFromScriptsOnly est activé,
+utilise le dossier scripts du chargeur. Garde une seule copie active.
+Pour revenir à la première version, ferme le jeu, retire Exploration.asi
+et renomme Exploration.asi.avant-v2 en Exploration.asi.
+
+Les sources et le logo sont inclus dans le dossier sources. Le script
+build.cmd utilise les outils i686 de LLVM-MinGW dans le PATH.
