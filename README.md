@@ -1,6 +1,6 @@
 # Silent Hill 2 Exploration
 
-| [⬇ Télécharger / Download · v2.1 (Windows ZIP)](https://github.com/LullabyGamesStudio/Silent-Hill-2-Exploration-MOD/raw/refs/heads/main/downloads/SH2-Exploration-v2.1.zip) | [Installation](#installation) | [Captures / Screenshots](#screenshots) |
+| [Installation](#installation) | [Captures / Screenshots](#screenshots) |
 | :---: | :---: | :---: |
 
 Silent Hill 2 Exploration is an in-game mod for Silent Hill 2: Enhanced Edition. Fly through walls with a camera that follows you, jump to 384 locations across both scenarios, and unlock every weapon and item with one click.
