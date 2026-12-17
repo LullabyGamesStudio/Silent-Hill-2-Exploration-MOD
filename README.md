@@ -4,7 +4,7 @@ Silent Hill 2 Exploration is an in-game mod for Silent Hill 2: Enhanced Edition.
 
 ## Installation
 
-Close the game and extract the downloaded ZIP. Run `Installer.cmd` if the game is in `D:\Games\Silent.Hill.2.Director.Cut`. For a different folder, run `Installer.cmd "C:\path\to\game"` from a command prompt. The installer checks for the supported 32-bit PC 1.0 executable and the Enhanced Edition ASI loader configuration.
+Close the game and extract the downloaded ZIP. Run `Installer.cmd` if the game is in C:\pathtogame\Silent.Hill.2.Director.Cut`. For a different folder, run `Installer.cmd "C:\path\to\game"` from a command prompt. The installer checks for the supported 32-bit PC 1.0 executable and the Enhanced Edition ASI loader configuration.
 
 ## In-game controls
 
