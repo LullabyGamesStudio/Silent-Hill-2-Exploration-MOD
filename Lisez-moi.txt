@@ -1,4 +1,4 @@
-﻿Silent Hill 2 · Exploration v2.1
+﻿Silent Hill 2 · Exploration v2.2
 Développé par Lullaby Games Studio grâce à ChatGPT Astra
 
 Utilisation en jeu
@@ -33,6 +33,15 @@ Reviens près du sol et appuie sur F7 pour retrouver la caméra du jeu.
 L’onglet Exploration permet aussi de mémoriser une position et d’y revenir
 au cours de la même session.
 
+Caméra libre
+
+Ouvre F8 → Exploration → Activer la caméra libre. Les touches 8/2
+avancent et reculent, 4/6 déplacent la vue à gauche et à droite,
+7/9 pivotent et 1/3 inclinent la vue vers le haut et le bas. Utilise
+la rangée de chiffres ou le pavé numérique avec Verr Num activé.
+Page ↑ / ↓ règle la hauteur et Maj accélère. L’option « Désactiver la
+caméra libre » rend la main au jeu. F7 passe au noclip avec suivi.
+
 Lieux
 
 Le catalogue comporte 384 arrivées, réparties entre les deux scénarios.
@@ -48,12 +57,13 @@ et la mention « Développé par Lullaby Games Studio grâce à ChatGPT Astra »
 
 Installation ou mise à jour
 
-Ferme le jeu, extrais toute l’archive et double-clique sur Installer.cmd.
-Le dossier prévu est D:\Games\Silent.Hill.2.Director.Cut. L’installateur
-reconnaît la version PC 1.0 utilisée avec Enhanced Edition et conserve
-ton choix de mode d’affichage. La mise à jour de la première version
+Ferme le jeu et lance SH2-Exploration-Setup.exe. Clique sur « Parcourir… »,
+choisis le dossier contenant sh2pc.exe et d3d8.ini, puis clique sur
+« Installer le mod ». Le sélecteur en haut permet de choisir le français
+ou l’anglais. La mise à jour de la première version
 conserve l’ancien fichier sous Exploration.asi.avant-v2. Une mise à jour
 depuis la v2 conserve cette version sous Exploration.asi.avant-v2.1.
+La v2.1 est conservée sous Exploration.asi.avant-v2.2.
 
 Pour une installation manuelle, place Exploration.asi à côté de sh2pc.exe
 et active LoadPlugins dans d3d8.ini. Si LoadFromScriptsOnly est activé,

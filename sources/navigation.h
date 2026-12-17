@@ -28,6 +28,7 @@ static void populate() {
     first=0; rows.clear();
     if (tab==Tab::Explore) {
         rows={{-1,noclip?tr(L"Désactiver le noclip", L"Disable noclip"):tr(L"Activer le noclip", L"Enable noclip")},
+              {-5,freeCamera.active?tr(L"Désactiver la caméra libre",L"Disable free camera"):tr(L"Activer la caméra libre",L"Enable free camera")},
               {-2,tr(L"Marquer ma position", L"Mark my position")},{-3,tr(L"Revenir au repère", L"Return to marker")}};
     } else if (tab==Tab::Places) {
         for (size_t i=0;i<std::size(places);++i) {
@@ -68,6 +69,7 @@ static void activateRow() {
     if (tab==Tab::Places) { pending=1+id; exitMenu=true; return; }
     if (tab==Tab::Explore) {
         if (id==-1) { pending=-1; exitMenu=true; }
+        if (id==-5 && (freeCamera.active || canStartFreeCamera())) { pending=-5; exitMenu=true; }
         if (id==-2) { marker={stage(),chapter(),position()}; marked=true; notice=tr(L"Position mémorisée.", L"Position marked."); }
         if (id==-3 && marked && marker.chapter==chapter()) { pending=-3; exitMenu=true; }
         return;
@@ -77,7 +79,8 @@ static void activateRow() {
                      tr(L"Case décochée. Les objets reçus restent dans ton inventaire.", L"Unchecked. You keep the items you received.");
 }
 static bool available(const Row& r) {
-    return playable() && !(tab==Tab::Explore && r.id==-3 && (!marked||marker.chapter!=chapter()));
+    return playable() && !(tab==Tab::Explore && r.id==-3 && (!marked||marker.chapter!=chapter()))
+           && (r.id!=-5 || freeCamera.active || canStartFreeCamera());
 }
 static void box(HDC dc,int x,int y,int w,int h,COLORREF color) {
     RECT r{x,y,x+w,y+h}; SetDCBrushColor(dc,color); FillRect(dc,&r,(HBRUSH)GetStockObject(DC_BRUSH));
@@ -117,7 +120,7 @@ static void paintPanel(HDC dc) {
         drawPointer(dc); return;
     }
     if (tab==Tab::Explore) {
-        label(dc,25,103,672,30,tr(L"Déplacement libre et repère de session", L"Free movement and session marker"),17,muted);
+        label(dc,25,103,672,30,tr(L"Déplacement, caméra libre et repère", L"Movement, free camera and session marker"),17,muted);
     } else if (tab==Tab::Items) {
         label(dc,25,103,672,30,tr(L"Équipement et objets de progression", L"Equipment and key items"),17,muted);
     } else {
@@ -151,6 +154,11 @@ static void paintPanel(HDC dc) {
     if (status.empty() && tab==Tab::Items) status=tr(L"Les objets de quête peuvent modifier ta progression.", L"Key items can affect story progression.");
     if (status.empty() && tab==Tab::Places && !rows.empty()) status=groupLabel(places[rows[selected].id].group);
     if (status.empty() && tab==Tab::Explore) status=tr(L"Flèches · se déplacer     Page ↑ / ↓ · monter / descendre     Maj · accélérer", L"Arrows · move     Page Up / Down · rise / descend     Shift · speed up");
+    if (tab==Tab::Explore && !rows.empty() && rows[selected].id==-5 && playable()) {
+        status=tr(L"8/2 · avancer/reculer    4/6 · pas latéral    7/9 · pivoter    1/3 · incliner",
+                  L"8/2 · forward/back    4/6 · strafe    7/9 · turn    1/3 · tilt");
+        label(dc,25,305,672,26,tr(L"Page ↑ / ↓ · hauteur     Maj · accélérer",L"Page Up / Down · height     Shift · speed up"),15,muted);
+    }
     label(dc,25,331,672,28,status,15,muted);
     if (tab==Tab::Places) {
         label(dc,22,367,32,33,L"‹",23,fg,FW_NORMAL,DT_CENTER);
@@ -270,6 +278,7 @@ static void openMenu() {
     }
     panel=nullptr; inMenu=false; f8=key(VK_F8); f7=key(VK_F7); lastTick=GetTickCount64();
     if (pending==-1) toggleFlight();
+    if (pending==-5) toggleFreeCamera();
     if (pending==-3 && marked && marker.chapter==chapter()) travel(marker.stage,marker.pos);
     if (pending>0 && size_t(pending)<=std::size(places)) {auto& p=places[pending-1];travel(p.stage,p.pos);}
 }

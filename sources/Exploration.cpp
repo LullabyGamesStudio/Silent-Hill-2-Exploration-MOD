@@ -83,6 +83,18 @@ template<class Fn> static Fn gameFunction(std::uintptr_t va) {
 }
 static bool following;
 static float cameraYaw, lastEye[4];
+struct FreeCamera {
+    bool active = false;
+    float x = 0, y = 0, z = 0, yaw = 0, pitch = 0;
+};
+static FreeCamera freeCamera;
+static void aimCamera(float x,float y,float z,float tx,float ty,float tz) {
+    lastEye[0]=x; lastEye[1]=y; lastEye[2]=z; lastEye[3]=1.f;
+    float watch[4]={tx,ty,tz,1.f};
+    using Aim=void(__cdecl*)(const float*,const void*,const float*,const void*,float,int);
+    gameFunction<Aim>(0x51D280)(lastEye,nullptr,watch,nullptr,0.f,1);
+    following=true;
+}
 static void releaseFlight() {
     if (following && stage()==flyingStage &&
         !memcmp(lastEye,&field<float>(0x1F8122C),3*sizeof(float))) {
@@ -93,26 +105,58 @@ static void releaseFlight() {
     }
     following=false;
     noclip=false;
+    freeCamera.active=false;
 }
 static void followPlayer(float dt) {
     if (!following && (field<unsigned>(0x1F811E8)&3u)) return;
     float turn=std::remainder(flying.yaw-cameraYaw,6.283185307f);
     cameraYaw+=turn*(1.f-std::exp(-8.f*dt));
-    lastEye[0]=flying.x-std::sin(cameraYaw)*1550.f;
-    lastEye[1]=flying.y-940.f;
-    lastEye[2]=flying.z-std::cos(cameraYaw)*1550.f;
-    lastEye[3]=1.f;
-    float watch[4]={flying.x,flying.y-520.f,flying.z,1.f};
-    using Aim=void(__cdecl*)(const float*,const void*,const float*,const void*,float,int);
-    gameFunction<Aim>(0x51D280)(lastEye,nullptr,watch,nullptr,0.f,1);
-    following=true;
+    aimCamera(flying.x-std::sin(cameraYaw)*1550.f,flying.y-940.f,
+              flying.z-std::cos(cameraYaw)*1550.f,flying.x,flying.y-520.f,flying.z);
 }
 static void toggleFlight() {
     if (noclip||!playable()) { releaseFlight(); return; }
+    if (freeCamera.active) releaseFlight();
     noclip=true; flying=position(); flyingStage=stage(); cameraYaw=flying.yaw;
     followPlayer(0);
 }
 static bool key(int vk) { return (GetAsyncKeyState(vk)&0x8000)!=0; }
+static void moveCamera(float dt,float forward,float right,float up,float turn,float tilt,bool fast) {
+    auto& c=freeCamera;
+    c.yaw=std::remainder(c.yaw+turn*1.6f*dt,6.283185307f);
+    c.pitch=std::clamp(c.pitch+tilt*1.3f*dt,-1.50f,1.50f);
+    const float sy=std::sin(c.yaw), cy=std::cos(c.yaw);
+    const float cp=std::cos(c.pitch), sp=std::sin(c.pitch);
+    const float dx=forward*sy*cp+right*cy, dy=-forward*sp-up, dz=forward*cy*cp-right*sy;
+    const float step=dt*(fast?6500.f:1850.f)/std::max(1.f,std::sqrt(dx*dx+dy*dy+dz*dz));
+    c.x+=dx*step; c.y+=dy*step; c.z+=dz*step;
+    aimCamera(c.x,c.y,c.z,c.x+1000.f*sy*cp,c.y-1000.f*sp,c.z+1000.f*cy*cp);
+}
+static bool canStartFreeCamera() {
+    return playable() && (following || !(field<unsigned>(0x1F811E8)&3u));
+}
+static void toggleFreeCamera() {
+    if (freeCamera.active) { releaseFlight(); return; }
+    if (!canStartFreeCamera()) return;
+    Position actor=position();
+    float eye[3];
+    memcpy(eye,&field<float>(0x1F8123C),sizeof eye);
+    if (!std::isfinite(eye[0]) || !std::isfinite(eye[1]) || !std::isfinite(eye[2])) return;
+    if (noclip) releaseFlight();
+    auto& c=freeCamera;
+    c.x=eye[0]; c.y=eye[1]; c.z=eye[2];
+    const float dx=actor.x-c.x, dz=actor.z-c.z, horizontal=std::hypot(dx,dz);
+    c.yaw=horizontal>1.f?std::atan2(dx,dz):actor.yaw;
+    c.pitch=std::atan2(c.y-(actor.y-520.f),std::max(1.f,horizontal));
+    c.active=true; flyingStage=stage();
+    moveCamera(0,0,0,0,0,0,false);
+}
+static bool digit(int n) { return key('0'+n) || key(VK_NUMPAD0+n); }
+static void freeCameraInput(float dt) {
+    moveCamera(dt,float(digit(8))-float(digit(2)),float(digit(6))-float(digit(4)),
+               float(key(VK_PRIOR))-float(key(VK_NEXT)),float(digit(9))-float(digit(7)),
+               float(digit(1))-float(digit(3)),key(VK_SHIFT));
+}
 static void advanceFlight(float dt,float dx,float dy,float dz,bool fast) {
     float length=sqrtf(dx*dx+dy*dy+dz*dz);
     if (length>0) {
@@ -168,7 +212,9 @@ static void tick() {
     bool opened=key(VK_F8),toggled=key(VK_F7);
     bool show=active&&opened&&!f8, toggle=active&&toggled&&!f7;
     f8=opened; f7=toggled;
-    if (noclip && (!playable() || stage()!=flyingStage)) releaseFlight();
+    if ((noclip || freeCamera.active) && (!playable() || stage()!=flyingStage)) releaseFlight();
+    if (freeCamera.active && memcmp(lastEye,&field<float>(0x1F8122C),3*sizeof(float)))
+        releaseFlight();
     if (show) {
         openMenu();
         return;
@@ -176,6 +222,7 @@ static void tick() {
     if (!active) return;
     if (toggle) toggleFlight();
     if (noclip) fly(dt);
+    else if (freeCamera.active) freeCameraInput(dt);
 }
 static LRESULT CALLBACK gameProc(HWND w,UINT m,WPARAM wp,LPARAM lp) {
     if (inMenu && menuInput(m,wp,lp)) return 0;

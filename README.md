@@ -1,10 +1,14 @@
 # Silent Hill 2 Exploration
 
-Silent Hill 2 Exploration is an in-game mod for Silent Hill 2: Enhanced Edition. Fly through walls with a camera that follows you, jump to 384 locations across both scenarios, and unlock every weapon and item with one click.
+Silent Hill 2 Exploration is an in-game mod for Silent Hill 2: Enhanced Edition. Fly through walls, detach the camera to explore a room, jump to 384 locations across both scenarios, and unlock every weapon and item with one click.
 
 ## Installation
 
-Close the game and extract the downloaded ZIP. Run `Installer.cmd` if the game is in C:\pathtogame\Silent.Hill.2.Director.Cut`. For a different folder, run `Installer.cmd "C:\path\to\game"` from a command prompt. The installer checks for the supported 32-bit PC 1.0 executable and the Enhanced Edition ASI loader configuration.
+1. Close the game and run **SH2-Exploration-Setup.exe** from the [latest release](https://github.com/LullabyGamesStudio/Silent-Hill-2-Exploration-MOD/releases/latest).
+2. Click **Browse…** or **Parcourir…** and choose the folder containing `sh2pc.exe` and the Enhanced Edition `d3d8.ini`.
+3. Click **Install mod**. Once installation finishes, launch the game, load a save and press **F8**.
+
+The installer includes the mod and checks for the supported 32-bit PC 1.0 executable. The release also includes a ZIP for manual installation.
 
 ## In-game controls
 
@@ -16,15 +20,30 @@ Close the game and extract the downloaded ZIP. Run `Installer.cmd` if the game i
 | F7 | Toggle noclip with the follow camera |
 | Arrow keys, Page Up / Page Down, Shift | Move, rise or descend, and speed up in noclip |
 
+### Free camera
+
+Open **F8 → Exploration → Enable free camera** to detach the view. Use the number row or the numeric keypad with Num Lock on.
+
+| Keys | Camera movement |
+| --- | --- |
+| 8 / 2 | Forward / backward |
+| 4 / 6 | Strafe left / right |
+| 7 / 9 | Turn left / right |
+| 1 / 3 | Look up / down |
+| Page Up / Page Down | Rise / descend |
+| Shift | Move faster |
+
+Select **Disable free camera** in the same menu to restore the normal view. **F7** switches to noclip with the follow camera. Travelling to another location ends either mode.
+
 ## Screenshots
 
 The four tabs are shown in English below. [View the same screens in French.](docs/screenshots/fr/)
 
 ### Exploration
 
-![Exploration menu over gameplay, showing Enable noclip, Mark my position and Return to marker](docs/screenshots/exploration.png)
+![Exploration menu over gameplay, showing noclip, free camera and session markers](docs/screenshots/exploration.png)
 
-Enable noclip, mark where you are, or return to that spot during the same session.
+Enable noclip or free camera, mark where you are, or return to that spot during the same session.
 
 ### Locations
 
@@ -47,3 +66,5 @@ Developed by Lullaby Games Studio with the help of ChatGPT Astra.
 ## Build
 
 Run `sources\build.cmd` with the i686 LLVM-MinGW tools on your PATH. The output is `sources\Exploration.asi`. The [French guide](Lisez-moi.txt) and [English guide](Readme-en.txt) also cover manual installation.
+
+Run `setup\build.ps1` in Windows PowerShell to build the standalone installer from the root `Exploration.asi` and installation script.

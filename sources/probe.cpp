@@ -17,7 +17,7 @@ void inspectFrame(Panel& p) {
         int x=static_cast<int>(p.left+(tab==Tab::Items?43:456)*p.scale),y=static_cast<int>(p.top+(tab==Tab::Items?167:374)*p.scale);
         unsigned pix=*(unsigned*)((char*)l.pBits+y*l.Pitch+x*4);
         report(L"CHECK FRAME %d pixel=%06x format=%u size=%ux%u scene=%d",static_cast<int>(tab),pix&0xffffff,d.Format,p.width,p.height,p.scene!=nullptr);
-        char path[40];snprintf(path,sizeof path,"probe-v21-%s-%d.bmp",english ? "en" : "fr",static_cast<int>(tab));
+        char path[40];snprintf(path,sizeof path,"probe-v22-%s-%d.bmp",english ? "en" : "fr",static_cast<int>(tab));
         if (d.Format==D3DFMT_X8R8G8B8 || d.Format==D3DFMT_A8R8G8B8) {
             FILE* f=fopen(path,"wb"); if(f) {
                 BITMAPINFOHEADER h{}; h.biSize=sizeof h;h.biWidth=p.width;h.biHeight=-int(p.height);
@@ -70,6 +70,9 @@ void integrationMenu(){
     } else if (visit==2) {
         if (!step) {switchTab(Tab::Places);for(wchar_t c:std::wstring(L"312"))PostMessageW(game,WM_CHAR,c,1);++step;}
         else {report(L"CHECK selected %ls",rows.empty()?L"(none)":rows[selected].name.c_str());press(VK_RETURN);}
+    } else if (visit==3) {
+        if (step++==0) { switchTab(Tab::Explore); press(VK_DOWN); }
+        else { press(VK_RETURN); }
     }
 }
 void integrationTick() {
@@ -109,5 +112,30 @@ void integrationTick() {
         report(L"CHECK camera displacement %.1f",field<float>(0x1F8123C)-firstX);
         toggleFlight();report(L"CHECK camera released flags=%x",field<unsigned>(0x1F811E8));phase=4;return;
     }
-    if(phase==4){FILE*f=fopen("probe.done","w");if(f)fclose(f);phase=5;}
+    static Position actorBefore;
+    static float eyeBefore[3], previousYaw, previousPitch;
+    if (phase==4) {
+        visit=3;step=0;openMenu();
+        if (!freeCamera.active) { logLine(L"FAIL free camera did not activate from menu");phase=12;return; }
+        actorBefore=position(); memcpy(eyeBefore,&field<float>(0x1F8123C),sizeof eyeBefore);
+        previousYaw=freeCamera.yaw; previousPitch=freeCamera.pitch;
+        start=GetTickCount64();phase=5;return;
+    }
+    if (phase==5 && GetTickCount64()-start<1800) {
+        moveCamera(.016f,1,.4f,.3f,.6f,.2f,false);return;
+    }
+    if (phase==5) {
+        auto now=position();
+        const float delta=std::hypot(now.x-actorBefore.x,now.z-actorBefore.z);
+        float eyeDelta=std::hypot(field<float>(0x1F8123C)-eyeBefore[0],field<float>(0x1F81244)-eyeBefore[2]);
+        report(L"CHECK free camera active=%d playerDelta=%.2f eyeDelta=%.2f yawDelta=%.2f pitchDelta=%.2f",
+               freeCamera.active,delta,eyeDelta,freeCamera.yaw-previousYaw,freeCamera.pitch-previousPitch);
+        visit=3;step=0;openMenu();
+        report(L"CHECK free camera off=%d nativeFlags=%x",!freeCamera.active,field<unsigned>(0x1F811E8));
+        toggleFlight();toggleFreeCamera();
+        report(L"CHECK noclip to free camera=%d",freeCamera.active && !noclip);
+        toggleFlight();report(L"CHECK free camera to noclip=%d",!freeCamera.active && noclip);
+        releaseFlight();phase=12;
+    }
+    if (phase==12) {FILE*f=fopen("probe.done","w");if(f)fclose(f);phase=13;}
 }
