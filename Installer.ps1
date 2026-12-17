@@ -27,6 +27,7 @@ function Install-Exploration {
         'EFBE3A6EA0969EAF4BD2F36EA8E91BC1D507D4C5655284D1C7FF9861A187F9D0' = '.avant-v2'
         '336118A921D01C20D71425C3333D18D9FFE6A2A25DE2B17430C3B640D40872A0' = '.avant-v2.1'
         '5CCD621760143EF5739D7A480E607283591A8FB1EF8BA9F3ADEAE8D7ED3EFA50' = '.avant-v2.2'
+        '6C814CE9F35266F89ED443F939E0E860C03AC03B04B2C21E90E9D18E83468077' = '.avant-v2.2.1'
     }
     function ReadHash([string]$path) {
         $stream = [IO.File]::OpenRead($path)
@@ -85,7 +86,7 @@ function Install-Exploration {
             if ([IO.File]::Exists($path)) { [IO.File]::Delete($path) }
         }
     }
-    Write-Host (Message 'Exploration v2.2 installé. F8 ouvre le menu.' 'Exploration v2.2 installed. Press F8 to open the menu.')
+    Write-Host (Message 'Exploration v2.2.1 installé. Ctrl+Maj+M ouvre le menu.' 'Exploration v2.2.1 installed. Press Ctrl+Shift+M to open the menu.')
 }
 try {
     Install-Exploration

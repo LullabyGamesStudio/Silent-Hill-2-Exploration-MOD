@@ -1,12 +1,12 @@
 # Silent Hill 2 Exploration
 
-Silent Hill 2 Exploration is an in-game mod for Silent Hill 2: Enhanced Edition. Fly through walls, detach the camera to explore a room, jump to 384 locations across both scenarios, and unlock every weapon and item with one click.
+Silent Hill 2 Exploration v2.2.1 lets you explore Silent Hill 2: Enhanced Edition on PC with a free camera, noclip, 384 destinations and one-click access to all items. Press **Ctrl+Shift+C** to toggle the camera or **Ctrl+Shift+M** to open the bilingual menu. The Windows installer lets you choose your game folder.
 
 ## Installation
 
 1. Close the game and run **SH2-Exploration-Setup.exe** from the [latest release](https://github.com/LullabyGamesStudio/Silent-Hill-2-Exploration-MOD/releases/latest).
 2. Click **Browse…** or **Parcourir…** and choose the folder containing `sh2pc.exe` and the Enhanced Edition `d3d8.ini`.
-3. Click **Install mod**. Once installation finishes, launch the game, load a save and press **F8**.
+3. Click **Install mod**. Once installation finishes, launch the game, load a save and press **Ctrl+Shift+M**.
 
 The installer includes the mod and checks for the supported 32-bit PC 1.0 executable. The release also includes a ZIP for manual installation.
 
@@ -14,7 +14,8 @@ The installer includes the mod and checks for the supported 32-bit PC 1.0 execut
 
 | Control | Action |
 | --- | --- |
-| F8 | Open or close the menu during gameplay |
+| Ctrl+Shift+M | Open or close the menu during gameplay |
+| Ctrl+Shift+C | Toggle the free camera directly |
 | F6, or the language button at the top | Switch between French and English in any tab. The menu starts in French and remembers your choice. |
 | Tab / Shift + Tab | Move to the next or previous tab |
 | F7 | Toggle noclip with the follow camera |
@@ -22,7 +23,7 @@ The installer includes the mod and checks for the supported 32-bit PC 1.0 execut
 
 ### Free camera
 
-Open **F8 → Exploration → Enable free camera** to detach the view. Use the number row or the numeric keypad with Num Lock on.
+Press **Ctrl+Shift+C** to detach the view. Press it again to return to the game camera. The same option is available under **Exploration** in the menu. Use the number row or the numeric keypad with Num Lock on.
 
 | Keys | Camera movement |
 | --- | --- |

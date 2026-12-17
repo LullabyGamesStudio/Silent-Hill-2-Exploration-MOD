@@ -1,9 +1,9 @@
-# v2.2
+# v2.2.1
 
-**Français** — Télécharge **SH2-Exploration-Setup.exe**, ferme le jeu, clique sur **Parcourir…** et sélectionne le dossier contenant `sh2pc.exe`. Clique sur **Installer le mod**, puis ouvre le menu en jeu avec **F8**.
+**Français** — **Ctrl+Maj+C** active ou désactive directement la caméra libre. **Ctrl+Maj+M** ouvre ou ferme le menu d’exploration. F8 est de nouveau disponible pour son affectation habituelle en jeu.
 
-L’onglet **Exploration** propose désormais une **caméra libre**. Utilise **8/2** pour avancer ou reculer, **4/6** pour les déplacements latéraux, **7/9** pour pivoter et **1/3** pour incliner la vue. **Page ↑/↓** règle la hauteur et **Maj** accélère.
+Pour mettre à jour le mod, ferme le jeu, lance **SH2-Exploration-Setup.exe** et choisis le dossier contenant `sh2pc.exe` avec **Parcourir…**.
 
-**English** — Download **SH2-Exploration-Setup.exe**, close the game, choose **Browse…** and select the folder containing `sh2pc.exe`. Click **Install mod**, then open the in-game menu with **F8**.
+**English** — **Ctrl+Shift+C** toggles the free camera directly. **Ctrl+Shift+M** opens or closes the exploration menu. F8 is available for its existing in-game binding.
 
-The **Exploration** tab now offers a **free camera**. Use **8/2** to move forward or back, **4/6** to strafe, **7/9** to turn and **1/3** to tilt. **Page Up/Down** changes height and **Shift** speeds up movement.
+To update, close the game, run **SH2-Exploration-Setup.exe** and click **Browse…** to select the folder containing `sh2pc.exe`.

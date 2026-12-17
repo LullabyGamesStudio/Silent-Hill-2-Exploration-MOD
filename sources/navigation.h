@@ -16,7 +16,6 @@ static std::wstring query, notice;
 static std::vector<std::wstring> zones;
 static std::vector<Row> rows;
 static bool searchFocus=false, dirty=false, exitMenu=false;
-static bool openingF8=false;
 static POINT pointerPos{-1,-1};
 static Panel* panel=nullptr;
 static void selectRow(int i) {
@@ -116,7 +115,7 @@ static void paintPanel(HDC dc) {
         label(dc,22,282,680,38,tr(L"Développé par Lullaby Games Studio", L"Developed by Lullaby Games Studio"),24,fg,FW_SEMIBOLD,DT_CENTER);
         label(dc,22,323,680,29,tr(L"grâce à ChatGPT Astra", L"with the help of ChatGPT Astra"),19,accent,FW_NORMAL,DT_CENTER);
         box(dc,22,412,680,1,inner);
-        label(dc,23,414,680,31,tr(L"Tab · onglet     F8 / Échap · fermer", L"Tab · next tab     F8 / Esc · close"),14,muted);
+        label(dc,23,414,680,31,tr(L"Tab · onglet     Ctrl+Maj+M / Échap · fermer", L"Tab · next tab     Ctrl+Shift+M / Esc · close"),14,muted);
         drawPointer(dc); return;
     }
     if (tab==Tab::Explore) {
@@ -157,7 +156,7 @@ static void paintPanel(HDC dc) {
     if (tab==Tab::Explore && !rows.empty() && rows[selected].id==-5 && playable()) {
         status=tr(L"8/2 · avancer/reculer    4/6 · pas latéral    7/9 · pivoter    1/3 · incliner",
                   L"8/2 · forward/back    4/6 · strafe    7/9 · turn    1/3 · tilt");
-        label(dc,25,305,672,26,tr(L"Page ↑ / ↓ · hauteur     Maj · accélérer",L"Page Up / Down · height     Shift · speed up"),15,muted);
+        label(dc,25,305,672,26,tr(L"Ctrl+Maj+C · caméra libre     Page ↑ / ↓ · hauteur     Maj · accélérer",L"Ctrl+Shift+C · free camera     Page Up / Down · height     Shift · speed up"),15,muted);
     }
     label(dc,25,331,672,28,status,15,muted);
     if (tab==Tab::Places) {
@@ -172,8 +171,8 @@ static void paintPanel(HDC dc) {
         label(dc,434,365,264,36,action,16,enabled?on:dim,FW_SEMIBOLD,DT_CENTER);
     }
     box(dc,22,412,680,1,inner);
-    label(dc,23,414,680,31,tab==Tab::Items?tr(L"Tab · onglet     Entrée / Espace · cocher ou décocher     F8 / Échap · fermer", L"Tab · next tab     Enter / Space · toggle     F8 / Esc · close"):
-          tr(L"Tab · onglet     ↑ ↓ · choisir     Entrée · valider     F8 / Échap · fermer", L"Tab · next tab     ↑ ↓ · select     Enter · confirm     F8 / Esc · close"),14,muted);
+    label(dc,23,414,680,31,tab==Tab::Items?tr(L"Tab · onglet     Entrée / Espace · cocher     Ctrl+Maj+M / Échap · fermer", L"Tab · next tab     Enter / Space · toggle     Ctrl+Shift+M / Esc · close"):
+          tr(L"Tab · onglet     ↑ ↓ · choisir     Entrée · valider     Ctrl+Maj+M / Échap · fermer", L"Tab · next tab     ↑ ↓ · select     Enter · confirm     Ctrl+Shift+M / Esc · close"),14,muted);
     drawPointer(dc);
 }
 static void clickPanel(POINT p,bool twice) {
@@ -223,11 +222,10 @@ static bool menuInput(UINT m,WPARAM wp,LPARAM lp) {
         return true;
     }
     if (m==WM_KEYDOWN) {
-        if ((lp&(1L<<30)) && (wp==VK_F8||wp==VK_F6||wp==VK_TAB||wp==VK_RETURN||wp==VK_SPACE)) return true;
+        if ((lp&(1L<<30)) && (wp==VK_F6||wp==VK_TAB||wp==VK_RETURN||wp==VK_SPACE)) return true;
         switch (wp) {
         case VK_F6: switchLanguage(); break;
         case VK_ESCAPE: if (!query.empty()) {query.clear();searchFocus=false;populate();} else exitMenu=true; break;
-        case VK_F8: if (!openingF8) exitMenu=true; break;
         case VK_TAB: {
             constexpr int n=int(std::size(tabs));
             switchTab(Tab((int(tab)+(key(VK_SHIFT)?n-1:1))%n)); break;
@@ -245,7 +243,6 @@ static bool menuInput(UINT m,WPARAM wp,LPARAM lp) {
         }
         return true;
     }
-    if (m==WM_KEYUP && wp==VK_F8) openingF8=false;
     return m==WM_KEYUP || (m>=WM_MOUSEFIRST&&m<=WM_MOUSELAST);
 }
 static void openMenu() {
@@ -256,7 +253,7 @@ static void openMenu() {
     for (const auto& p:places) if ((p.stage>=53)==(chapter()==1) &&
         std::find(zones.begin(),zones.end(),p.group)==zones.end()) zones.push_back(p.group);
     zone=0; pending=0; exitMenu=false; panel=&surface; inMenu=true;
-    openingF8=key(VK_F8); pointerPos={-1,-1}; switchTab(tab);
+    pointerPos={-1,-1}; switchTab(tab);
     if (kitActive && heldItems()!=inventorySlots) kitActive=false;
     ULONGLONG refresh=0;
     while (!exitMenu && IsWindow(game)) {
@@ -276,7 +273,7 @@ static void openMenu() {
         }
         if (!exitMenu) MsgWaitForMultipleObjectsEx(0,nullptr,32,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
     }
-    panel=nullptr; inMenu=false; f8=key(VK_F8); f7=key(VK_F7); lastTick=GetTickCount64();
+    panel=nullptr; inMenu=false; f7=key(VK_F7); lastTick=GetTickCount64();
     if (pending==-1) toggleFlight();
     if (pending==-5) toggleFreeCamera();
     if (pending==-3 && marked && marker.chapter==chapter()) travel(marker.stage,marker.pos);

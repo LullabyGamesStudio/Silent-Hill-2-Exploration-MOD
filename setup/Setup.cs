@@ -11,7 +11,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Silent Hill 2 Exploration Setup")]
 [assembly: AssemblyCompany("Lullaby Games Studio")]
 [assembly: AssemblyProduct("Silent Hill 2 Exploration")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.2.1.0")]
 
 internal sealed class SetupForm : Form
 {
@@ -35,7 +35,7 @@ internal sealed class SetupForm : Form
 
     public SetupForm()
     {
-        Text = "Silent Hill 2 Exploration · v2.2";
+        Text = "Silent Hill 2 Exploration · v2.2.1";
         Font = new Font("Segoe UI", 10);
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96, 96);
@@ -105,8 +105,8 @@ internal sealed class SetupForm : Form
             busy = false;
             folder.Enabled = browse.Enabled = language.Enabled = install.Enabled = true;
             status.Text = e.Error == null
-                ? T("Installation terminée. Lance le jeu et appuie sur F8 pour ouvrir le menu.",
-                    "Installed. Start the game and press F8 to open the menu.")
+                ? T("Installation terminée. En jeu, Ctrl+Maj+M ouvre le menu et Ctrl+Maj+C active la caméra libre.",
+                    "Installed. In game, Ctrl+Shift+M opens the menu and Ctrl+Shift+C toggles the free camera.")
                 : e.Error.Message;
             worker.Dispose();
         };

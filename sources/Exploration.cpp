@@ -21,7 +21,7 @@ static HWND game;
 static WNDPROC previous;
 static UINT startMessage;
 static UINT_PTR timer;
-static bool noclip, inMenu, f7, f8, marked;
+static bool noclip, inMenu, f7, marked;
 static Bookmark marker;
 static Position flying;
 static int flyingStage;
@@ -200,6 +200,44 @@ static bool match(const wchar_t* hay,const wchar_t* needle) {
         FIND_FROMSTART|NORM_IGNORECASE|NORM_IGNORENONSPACE,hay,-1,needle,-1,nullptr,nullptr,nullptr,0)>=0;
 }
 #include "navigation.h"
+// Some display modes deliver window messages, others need keyboard polling.
+// Share the latch so one press is handled once across both paths.
+struct Shortcut {
+    int letter;
+    bool held;
+};
+static Shortcut menuShortcut{'M',false}, cameraShortcut{'C',false};
+static void runShortcut(const Shortcut& shortcut) {
+    if (shortcut.letter==menuShortcut.letter) {
+        if (inMenu) exitMenu=true; else openMenu();
+    } else if (inMenu) {
+        if (freeCamera.active || canStartFreeCamera()) {pending=-5; exitMenu=true;}
+    } else {
+        toggleFreeCamera();
+    }
+}
+static bool pollShortcut(Shortcut& shortcut,bool modifiers) {
+    const bool down=modifiers && key(shortcut.letter);
+    const bool pressed=down && !shortcut.held;
+    shortcut.held=down;
+    return pressed;
+}
+static bool shortcutMessage(UINT m,WPARAM wp,LPARAM lp) {
+    if ((m!=WM_KEYDOWN && m!=WM_KEYUP) || (wp!='M' && wp!='C')) return false;
+    auto& shortcut=wp=='M'?menuShortcut:cameraShortcut;
+    if (m==WM_KEYUP) {
+        const bool consumed=shortcut.held;
+        shortcut.held=false;
+        return consumed;
+    }
+    if (!(GetKeyState(VK_CONTROL)&0x8000) || !(GetKeyState(VK_SHIFT)&0x8000) ||
+        (GetKeyState(VK_MENU)&0x8000)) return false;
+    if (!(lp&(1L<<30)) && !shortcut.held) {
+        shortcut.held=true;
+        runShortcut(shortcut);
+    }
+    return true;
+}
 static void tick() {
     if (inMenu) return;
 #ifdef EXPLORATION_INTEGRATION_TEST
@@ -209,30 +247,29 @@ static void tick() {
     ULONGLONG now=GetTickCount64();
     float dt=std::min((now-lastTick)*0.001f,0.06f); lastTick=now;
     bool active=GetForegroundWindow()==game;
-    bool opened=key(VK_F8),toggled=key(VK_F7);
-    bool show=active&&opened&&!f8, toggle=active&&toggled&&!f7;
-    f8=opened; f7=toggled;
+    const bool modifiers=key(VK_CONTROL) && key(VK_SHIFT) && !key(VK_MENU);
+    bool show=pollShortcut(menuShortcut,modifiers), camera=pollShortcut(cameraShortcut,modifiers);
+    bool toggled=key(VK_F7), toggle=toggled&&!f7;
+    f7=toggled;
     if ((noclip || freeCamera.active) && (!playable() || stage()!=flyingStage)) releaseFlight();
     if (freeCamera.active && memcmp(lastEye,&field<float>(0x1F8122C),3*sizeof(float)))
         releaseFlight();
+    if (!active) return;
     if (show) {
-        openMenu();
+        runShortcut(menuShortcut);
         return;
     }
-    if (!active) return;
-    if (toggle) toggleFlight();
+    if (camera) runShortcut(cameraShortcut);
+    else if (toggle) toggleFlight();
     if (noclip) fly(dt);
     else if (freeCamera.active) freeCameraInput(dt);
 }
 static LRESULT CALLBACK gameProc(HWND w,UINT m,WPARAM wp,LPARAM lp) {
+    if (timer && shortcutMessage(m,wp,lp)) return 0;
     if (inMenu && menuInput(m,wp,lp)) return 0;
-    if (!inMenu && m==WM_KEYDOWN && wp==VK_F8 && timer) {
-        if (!(lp&(1L<<30)) && !f8) {f8=true;openMenu();}
-        return 0;
-    }
     if (m==startMessage) {
         timer=SetTimer(w,0x534832,15,nullptr);
-        logLine(timer?L"Menu prêt. F8 ouvre le menu. F7 bascule le noclip.":L"Échec du minuteur du menu.");
+        logLine(timer?L"Menu prêt. Ctrl+Maj+M : menu. Ctrl+Maj+C : caméra libre. F7 : noclip.":L"Échec du minuteur du menu.");
         return 0;
     }
     if (m==WM_TIMER && timer && wp==timer) { tick(); return 0; }
